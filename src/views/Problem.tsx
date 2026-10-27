@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { AskClaude } from '../components/AskClaude';
 import { CodeEditor } from '../components/CodeEditor';
+import { LcAiReview } from '../components/LcAiReview';
+import { problemContext } from '../lib/lcContext';
+import { setLastRun } from '../lib/lastRun';
 import { bySlug, leetcodeUrl } from '../data/leetcode150';
 import { run, type RunResult } from '../lib/runner';
 import { addXp, getState, uid, update, useStore, type LcRecord, type LcStatus } from '../lib/store';
@@ -36,7 +40,7 @@ function patch(slug: string, fn: (r: LcRecord) => void) {
 }
 
 /** Mark a result, log it for the weekly goal, give XP the first time it's solved. */
-export function setStatus(slug: string, status: LcStatus) {
+function setStatus(slug: string, status: LcStatus) {
   const wasSolved = !!getState().lc[slug]?.solvedAt;
   update((d) => {
     const r = d.lc[slug] ?? blankRecord();
@@ -74,7 +78,9 @@ export function ProblemPanel({ slug, compact = false }: { slug: string; compact?
   async function runCode() {
     if (rec.lang === 'java') return;
     setRunning(true);
-    setResult(await run(rec.lang, `${rec.code}\n\n${rec.tests}`));
+    const r = await run(rec.lang, `${rec.code}\n\n${rec.tests}`);
+    setResult(r);
+    setLastRun(`lc:${slug}`, r);
     setRunning(false);
   }
 
@@ -173,6 +179,20 @@ export function ProblemPanel({ slug, compact = false }: { slug: string; compact?
         </button>
       </div>
       <p className="small muted">“Review later” brings the problem back as a daily pick in a few days — re-solving from scratch is how patterns stick.</p>
+
+      <LcAiReview slug={slug} />
+
+      <AskClaude
+        title="Ask Claude about this problem"
+        getContext={() => problemContext(slug)}
+        actions={[
+          { label: 'Give me a hint', prompt: "I'm stuck. Give me just the next hint — no code." },
+          { label: 'Which pattern fits?', prompt: 'Which pattern applies here and why? Explain the idea without solving it for me.' },
+          { label: 'Help me debug', prompt: 'My code gives wrong results or errors. Help me find the bug myself.' },
+          { label: "What's my Big-O?", prompt: "What's the time and space complexity of my current code? Walk me through how to work it out." },
+          { label: 'Mock interviewer', prompt: "Act as an interviewer for this problem. Ask me to explain my approach and push on edge cases, one question at a time." },
+        ]}
+      />
     </div>
   );
 }

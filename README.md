@@ -11,7 +11,10 @@ that follows you between devices.
 - **LeetCode (Top Interview 150)**: daily problem, timed Easy / Medium / Hard sessions, a weekly goal (default 3), and
   per-problem status, code, notes and time spent. Problem statements open on leetcode.com.
 - **Projects**: portfolio projects with milestones and acceptance criteria. You build them on your PC and push them to
-  GitHub.
+  GitHub. Claude reviews each one against professional standards; passed projects go straight into a downloadable
+  portfolio.
+- **Claude AI**: a tutor that guides instead of giving answers away, LeetCode solution reviews, session debriefs, and a
+  coach that plans your week from your real progress.
 - **Flashcards**: spaced repetition built from the lessons you finish.
 - **Sync**: sign in to your own Firebase project and your iPhone and PC stay in step. Progress is always saved on the
   device first, so offline is fine.
@@ -20,11 +23,11 @@ that follows you between devices.
 
 | Step | What | Status |
 |---|---|---|
-| 1 | App, lessons engine, sync, Phase 0 (Developer Setup) + Phase 1 (Python) | ✅ this release |
-| 1b | LeetCode: Top 150 tracker, daily problem, sessions, weekly goal | ✅ this release |
-| 2 | Claude AI: tutor and hints, LeetCode debriefs, adaptive path | next |
-| 3 | AI code review of projects (pass / needs work) and downloadable portfolio | planned |
-| 4 | Phases 2–7: DSA, Java, JavaScript and web, backend, shipping, interview prep | planned |
+| 1 | App, lessons engine, sync, Phase 0 (Developer Setup) + Phase 1 (Python) | ✅ |
+| 1b | LeetCode: Top 150 tracker, daily problem, sessions, weekly goal | ✅ |
+| 2 | Claude AI: tutor and hints, LeetCode reviews and debriefs, adaptive coach | ✅ |
+| 3 | AI code review of projects (pass / needs work) and downloadable portfolio | ✅ |
+| 4 | Phases 2–7: DSA, Java, JavaScript and web, backend, shipping, interview prep | next |
 
 ## Run it locally (PC)
 
@@ -85,12 +88,27 @@ snippet there. It's saved on that device.
 
 The first time you run Python it downloads the Python runtime (about 14 MB). After that it works offline.
 
-## Claude AI (coming in step 2)
+## Claude AI
 
-You can already save an Anthropic API key in **Profile → Claude AI**. The default model is `claude-sonnet-5-5` at
-`high` effort. The key is stored only on that device and is never synced. Create a key at
-<https://console.anthropic.com> and set a monthly spend limit there. API usage is billed separately from a Claude
-subscription.
+Add an Anthropic API key in **Profile → Claude AI** (create one at <https://console.anthropic.com> and set a monthly
+spend limit there; API usage is billed separately from a Claude subscription). The key is stored **only on that
+device**, is never synced, and is sent only to `api.anthropic.com`. The default model is `claude-sonnet-5-5` at `high`
+effort; you can change both.
+
+| Feature | Where | What it does |
+|---|---|---|
+| **Ask Claude** tutor | ✦ button in lessons and LeetCode problems | Sees what's on screen (lesson, your code, test results). Explains concepts directly, gives hints one step at a time, and teaches you to debug instead of handing over answers. Not available during "I know this" tests. |
+| **Solution review** | LeetCode problem → Review my solution | Verdict, your Big-O against the best known, bugs with the input that breaks them, edge cases, and an interview tip. Saved on the problem. |
+| **Session debrief** | After a timed session | Interview-style feedback across the session's problems and your pacing. |
+| **Coach** | Today → Plan my week | Reads your scores, tests, flashcards and LeetCode history, finds weak spots and plans 7 days. Its LeetCode picks become your daily problems. |
+| **Code review** | Project → Load my repo for review | Reads your GitHub repo (public, or private with a read-only token) and reviews it like a senior engineer: correctness, tests, readability, design, error handling, security, performance and repo hygiene (PEP 8, Google Java Style, ESLint, OWASP basics). Checks every acceptance criterion. **Pass** puts the project in your portfolio; **needs work** gives an ordered fix list. |
+| **Portfolio** | Portfolio tab | Passed projects, LeetCode stats and skills. Download as a one-file website, or save as PDF. |
+
+Every AI action shows an estimated cost first, and Profile shows this month's spend. Rough costs on Sonnet 5.5: a hint
+costs about 1¢, a solution review 2–4¢, and a project review 10–30¢ depending on repo size.
+
+**Refusals.** Requests use Anthropic's server-side fallback (`fallbacks: "default"`). If Claude's safety filters
+decline a request, it is retried on the recommended fallback model. If that also declines, the app shows a short message.
 
 ## Project layout
 
@@ -98,7 +116,8 @@ subscription.
 src/
   content/          lessons and projects (one file per lesson), types.ts = the content schema
   data/             LeetCode Top 150 list
-  lib/              store (local-first state + merge), sync (Firebase), runner (Python/JS), progress rules
+  lib/              store (local-first state + merge), sync (Firebase), runner (Python/JS), progress rules,
+                    ai + aiClient (Claude API), prompts, github (repo reader), portfolio export
   components/       code editor, questions, exercises, markdown
   views/            screens: Today, Learn, Lesson, I-know-this test, LeetCode, Projects, Portfolio, Profile
 public/
@@ -110,5 +129,7 @@ scripts/
 
 ## Your data
 
-Progress lives in your browser's storage and, if you sign in, in **your own** Firebase project. Nothing else is sent
-anywhere. **Profile → Backup** downloads a file copy at any time.
+Progress lives in your browser's storage and, if you sign in, in **your own** Firebase project. When you use an AI
+feature, the relevant content (your code, the lesson or problem, or your progress summary for the coach) goes to the
+Anthropic API with your key. Code review reads your repository from GitHub. Nothing else is sent anywhere.
+**Profile → Backup** downloads a file copy at any time.

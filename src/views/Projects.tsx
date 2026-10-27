@@ -1,5 +1,6 @@
 import { Link, useParams } from 'react-router-dom';
 import { Markdown } from '../components/Markdown';
+import { ProjectReviewPanel } from '../components/ProjectReviewPanel';
 import { phases } from '../content';
 import type { ProjectBrief } from '../content/types';
 import { update, useStore, type ProjectRecord } from '../lib/store';
@@ -125,7 +126,7 @@ export function ProjectView() {
       </section>
 
       <section className="card">
-        <h2>Submit</h2>
+        <h2>Your repository</h2>
         <label className="small muted" htmlFor="repo">GitHub repository URL</label>
         <input
           id="repo"
@@ -145,14 +146,9 @@ export function ProjectView() {
           value={rec.notes}
           onChange={(e) => patch(project.id, (r) => void (r.notes = e.target.value))}
         />
-        <button className="btn primary" type="button" disabled>
-          Request code review
-        </button>
-        <p className="small muted">
-          AI code review (correctness, tests, readability, design, error handling, security, repo hygiene) switches on with
-          the AI update. Your milestones and repo link are saved and synced in the meantime.
-        </p>
       </section>
+
+      <ProjectReviewPanel project={project} rec={rec} onPatch={(fn) => patch(project.id, fn)} />
     </div>
   );
 }

@@ -85,12 +85,15 @@ export const lcStatus = (s: State, slug: string) => s.lc[slug]?.status ?? 'todo'
 
 /**
  * Today's problem: something marked "needs review" that's been resting at least 3 days,
- * otherwise the next unsolved problem in study-plan order. Stable for the whole day.
+ * then the coach's picks, otherwise the next unsolved problem in study-plan order. Stable for the whole day.
  */
 export function pickDaily(s: State): string {
   const threeDaysAgo = Date.now() - 3 * 86400_000;
   const review = problems.find((p) => s.lc[p.slug]?.status === 'review' && s.lc[p.slug].at < threeDaysAgo);
   if (review) return review.slug;
+  // The AI coach's picks come next (it chooses problems that fit current weak spots).
+  const coachPick = s.coach?.data.leetcodePicks.find((slug) => !['solved', 'review'].includes(lcStatus(s, slug)));
+  if (coachPick) return coachPick;
   const next = problems.find((p) => lcStatus(s, p.slug) !== 'solved');
   return (next ?? problems[0]).slug;
 }

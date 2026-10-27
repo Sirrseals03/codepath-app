@@ -1,9 +1,68 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { Markdown } from '../components/Markdown';
 import { bySlug } from '../data/leetcode150';
+import { AiError, hasKey, streamText } from '../lib/ai';
+import { problemContext } from '../lib/lcContext';
 import { lcStatus } from '../lib/progress';
-import { addXp, update, useStore } from '../lib/store';
+import { TUTOR_SYSTEM } from '../lib/prompts';
+import { addXp, update, useStore, type Session } from '../lib/store';
 import { ProblemPanel } from './Problem';
+
+/** Interview-style debrief of a whole timed session, streamed and saved on the session. */
+function Debrief({ session }: { session: Session }) {
+  const [text, setText] = useState(session.debrief ?? '');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const used = Math.round(((session.endedAt ?? Date.now()) - session.startedAt) / 60000);
+
+  async function go() {
+    setBusy(true);
+    setError('');
+    setText('');
+    const problems = session.slugs.map((s, i) => `### Problem ${i + 1}\n${problemContext(s)}`).join('\n\n');
+    try {
+      const { text: out } = await streamText({
+        system: TUTOR_SYSTEM,
+        messages: [
+          {
+            role: 'user',
+            content: `CONTEXT: I just finished a timed ${session.difficulty} LeetCode practice session (${session.minutes} min planned, ${used} min used).\n\n${problems}\n\nMY MESSAGE:\nGive me an interview-style debrief of this session: for each problem, how close I was, the key idea I should take away, and the Big-O of my code vs the best approach (describe better approaches in words, don't write full solutions). Then 2-3 concrete things to practise next, and how my pacing went. Use short headings.`,
+          },
+        ],
+        onText: setText,
+      });
+      update((d) => {
+        const x = d.sessions[session.id];
+        if (x) {
+          x.debrief = out;
+          x.at = Date.now();
+        }
+      });
+    } catch (e) {
+      setError(e instanceof AiError ? e.message : String(e));
+    }
+    setBusy(false);
+  }
+
+  return (
+    <section className="card ai-card">
+      <div className="eyebrow">✦ AI debrief</div>
+      {text && <Markdown text={text} />}
+      {busy && !text && <p className="muted small thinking">Thinking…</p>}
+      {!hasKey() ? (
+        <p className="small muted"><Link to="/profile">Add your Claude API key</Link> for an interview-style debrief of this session.</p>
+      ) : (
+        !busy && (
+          <button type="button" className="btn" onClick={go}>
+            {text ? 'Redo debrief' : 'Debrief this session'}
+          </button>
+        )
+      )}
+      {error && <p className="small warn-text">{error}</p>}
+    </section>
+  );
+}
 
 function clock(ms: number) {
   const neg = ms < 0;
@@ -62,11 +121,12 @@ export function SessionView() {
             })}
           </ul>
           <p className="muted small">
-            Debrief: for each problem, write the pattern and the Big-O in its notes. Anything marked “review” comes back as a
-            daily problem. (AI debriefs arrive with the AI update.)
+            For each problem, write the pattern and the Big-O in its notes. Anything marked “review” comes back as a daily
+            problem.
           </p>
           <Link className="btn primary" to="/leetcode">Back to LeetCode</Link>
         </div>
+        <Debrief session={session} />
       </div>
     );
   }

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { bySlug, leetcodeUrl } from '../data/leetcode150';
 import { lcStatus, nextLesson, pickDaily, solvedThisWeek, todayKey, weeklyStreak } from '../lib/progress';
 import { dueCards, streak, totalXp, update, useStore, xpToday } from '../lib/store';
+import { CoachCard } from '../components/CoachCard';
 import { Ring } from '../components/Ring';
 
 function greeting() {
@@ -34,6 +35,8 @@ export function Today() {
         <div className="stat"><b>{xp}/{s.settings.dailyXpGoal}</b><span>XP today</span></div>
         <div className="stat"><b>{totalXp(s)}</b><span>total XP</span></div>
       </div>
+
+      <CoachCard />
 
       <div className="grid-2">
         <section className="card">

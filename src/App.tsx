@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { HashRouter, NavLink, Route, Routes, useLocation } from 'react-router-dom';
+import { HashRouter, NavLink, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { dueCards, useStore } from './lib/store';
 import { useSyncStatus } from './lib/sync';
 import { Learn, PhaseView } from './views/Learn';
@@ -29,6 +29,20 @@ function ScrollToTop() {
     window.scrollTo(0, 0);
   }, [pathname]);
   return null;
+}
+
+// Remount per lesson/problem so per-page state (current step, timers) never leaks into the next one.
+function KeyedLesson() {
+  const { lessonId } = useParams();
+  return <LessonView key={lessonId} />;
+}
+function KeyedTest() {
+  const { lessonId } = useParams();
+  return <TestOutView key={lessonId} />;
+}
+function KeyedProblem() {
+  const { slug } = useParams();
+  return <ProblemView key={slug} />;
 }
 
 function useTheme() {
@@ -77,11 +91,11 @@ export default function App() {
             <Route path="/" element={<Today />} />
             <Route path="/learn" element={<Learn />} />
             <Route path="/learn/:phaseId" element={<PhaseView />} />
-            <Route path="/lesson/:lessonId" element={<LessonView />} />
-            <Route path="/lesson/:lessonId/test" element={<TestOutView />} />
+            <Route path="/lesson/:lessonId" element={<KeyedLesson />} />
+            <Route path="/lesson/:lessonId/test" element={<KeyedTest />} />
             <Route path="/review" element={<Review />} />
             <Route path="/leetcode" element={<LeetCode />} />
-            <Route path="/leetcode/p/:slug" element={<ProblemView />} />
+            <Route path="/leetcode/p/:slug" element={<KeyedProblem />} />
             <Route path="/leetcode/session/:id" element={<SessionView />} />
             <Route path="/projects" element={<Projects />} />
             <Route path="/projects/:projectId" element={<ProjectView />} />

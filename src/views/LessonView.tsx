@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { Block, CodeBlock } from '../content/types';
+import { AskClaude } from '../components/AskClaude';
 import { Exercise } from '../components/Exercise';
 import { Code, Markdown } from '../components/Markdown';
 import { Question } from '../components/Question';
 import { cardId, findLesson, isLessonUnlocked } from '../lib/progress';
 import { isRunnable, run } from '../lib/runner';
-import { addCards, addXp, update, useStore } from '../lib/store';
+import { describeRun, getLastRun } from '../lib/lastRun';
+import { addCards, addXp, getState, update, useStore } from '../lib/store';
 
 const isGate = (b: Block) => b.kind !== 'text' && b.kind !== 'code';
 
@@ -125,6 +127,30 @@ export function LessonView() {
   const finalExercise = [...lesson.blocks].reverse().find((b) => b.kind === 'exercise') as { id: string } | undefined;
   const progress = Math.round(((Math.min(step, lastStep) + (exercisePassed || done ? 1 : 0)) / steps.length) * 100);
 
+  /** What the tutor sees: the lesson, the step on screen, and any exercise with the learner's code and results. */
+  function tutorContext() {
+    const visible = steps.slice(0, step + 1).flat();
+    const current = steps[Math.min(step, lastStep)] ?? [];
+    const material = current
+      .map((b) => {
+        if (b.kind === 'text') return b.md;
+        if (b.kind === 'code') return `\`\`\`${b.lang}\n${b.code}\n\`\`\``;
+        if (b.kind === 'predict') return `Predict-the-output question:\n\`\`\`${b.lang}\n${b.code}\n\`\`\``;
+        if (b.kind === 'mcq') return `Question: ${b.q}${b.code ? `\n\`\`\`\n${b.code}\n\`\`\`` : ''}\nOptions: ${b.options.join(' | ')}`;
+        if (b.kind === 'fill') return `Question: ${b.q}`;
+        return '';
+      })
+      .filter(Boolean)
+      .join('\n\n');
+    const ex = [...visible].reverse().find((b) => b.kind === 'exercise');
+    let exercise = '';
+    if (ex && ex.kind === 'exercise') {
+      const code = getState().exercises[ex.id]?.code ?? ex.starter;
+      exercise = `\n\nEXERCISE (${ex.lang}):\n${ex.prompt}\n\nTests: ${ex.tests.map((t) => t.name).join('; ')}\n\nMy current code:\n\`\`\`${ex.lang}\n${code}\n\`\`\`\n\nLast test run:\n${describeRun(getLastRun(ex.id))}`;
+    }
+    return `Lesson: Phase ${phase.num} (${phase.title}) / Lesson ${index + 1}: ${lesson.title} — ${lesson.summary}\n\nCurrently on screen:\n${material}${exercise}`;
+  }
+
   return (
     <div className="page lesson">
       <Link to={`/learn/${phase.id}`} className="back">← Phase {phase.num}: {phase.title}</Link>
@@ -181,6 +207,16 @@ export function LessonView() {
           </button>
         </div>
       )}
+
+      <AskClaude
+        getContext={tutorContext}
+        actions={[
+          { label: 'Explain this differently', prompt: 'Explain the idea on screen in a different way, with a tiny example.' },
+          { label: 'Give me a hint', prompt: "I'm stuck on the exercise. Give me just the next hint, not the answer." },
+          { label: 'Why is my code failing?', prompt: 'My tests are failing. Help me find the bug myself.' },
+          { label: 'Review my code', prompt: 'My code works. Review it like a senior engineer would: what would you improve?' },
+        ]}
+      />
     </div>
   );
 }

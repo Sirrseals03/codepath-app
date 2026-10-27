@@ -2,11 +2,14 @@ import { useState } from 'react';
 import { phases } from '../content';
 import { phaseProgress } from '../lib/progress';
 import {
+  dayKey,
   exportBackup,
   getApiKey,
+  getGithubToken,
   importBackup,
   resetAll,
   setApiKey,
+  setGithubToken,
   streak,
   totalXp,
   update,
@@ -163,6 +166,9 @@ function Account() {
 function AiSettings({ settings }: { settings: Settings }) {
   const [key, setKey] = useState(getApiKey());
   const [saved, setSaved] = useState(false);
+  const [gh, setGh] = useState(getGithubToken());
+  const [ghSaved, setGhSaved] = useState(false);
+  const usage = useStore((st) => st.aiUsage[dayKey().slice(0, 7)]);
   const set = (patch: Partial<Settings>) => update((d) => void Object.assign(d.settings, patch, { at: Date.now() }));
   return (
     <section className="card">
@@ -216,7 +222,31 @@ function AiSettings({ settings }: { settings: Settings }) {
       <select id="effort" className="input select" value={settings.effort} onChange={(e) => set({ effort: e.target.value as Settings['effort'] })}>
         {(['low', 'medium', 'high', 'xhigh', 'max'] as const).map((x) => <option key={x} value={x}>{x}</option>)}
       </select>
-      <p className="small muted">AI features switch on in the next update; your choices are saved now.</p>
+      <p className="small muted">
+        This month: {usage ? `${usage.requests} requests, about $${usage.cost.toFixed(2)}` : 'no AI use yet'}. Sonnet 5.5 on
+        high is a good default; a hint costs about a cent, a project review roughly 10–30¢.
+      </p>
+
+      <h3>GitHub (optional)</h3>
+      <p className="small muted">
+        Code review reads public repos without this. For a private repo, add a fine-grained token with read-only “Contents”
+        access to that repo. Stored only on this device.
+      </p>
+      <input
+        className="input mono"
+        type="password"
+        placeholder="github_pat_..."
+        value={gh}
+        autoComplete="off"
+        onChange={(e) => {
+          setGh(e.target.value);
+          setGhSaved(false);
+        }}
+      />
+      <div className="row gap">
+        <button className="btn" type="button" onClick={() => { setGithubToken(gh.trim()); setGhSaved(true); }}>Save token</button>
+        {ghSaved && <span className="small muted center-y">Saved on this device.</span>}
+      </div>
     </section>
   );
 }

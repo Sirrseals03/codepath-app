@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { ExerciseBlock } from '../content/types';
+import { setLastRun } from '../lib/lastRun';
 import { runTests, warm, type RunResult } from '../lib/runner';
 import { update, useStore } from '../lib/store';
 import { CodeEditor } from './CodeEditor';
@@ -42,6 +43,7 @@ export function Exercise({ block, onPass, strict = false, title = 'Your turn' }:
     const r = await runTests(block.lang, code, block.tests);
     setRunning(false);
     setResult(r);
+    setLastRun(block.id, r);
     const passed = r.ok && !!r.results?.length && r.results.every((t) => t.pass);
     if (passed) {
       const first = !saved?.passed;

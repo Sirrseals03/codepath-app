@@ -5,6 +5,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 // Relative base so the build works at any path (Firebase Hosting, GitHub Pages, a USB stick...).
 export default defineConfig({
   base: './',
+  build: { chunkSizeWarningLimit: 1200 }, // lesson content is large; it's all precached for offline use
   plugins: [
     react(),
     VitePWA({

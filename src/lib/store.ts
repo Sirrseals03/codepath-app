@@ -1,5 +1,6 @@
 // App state. Saved on the device first (localStorage); cloud sync merges it across devices.
 import { useSyncExternalStore } from 'react';
+import type { CoachPlan, LcReview, ProjectReview } from './aiSchemas';
 
 const KEY = 'codepath:state:v1';
 
@@ -32,6 +33,7 @@ export interface LcRecord {
   attempts: number;
   seconds: number; // time spent
   solvedAt?: number;
+  review?: { data: LcReview; at: number; model: string };
   at: number;
 }
 export interface LcEvent {
@@ -47,6 +49,7 @@ export interface Session {
   minutes: number;
   startedAt: number;
   endedAt?: number;
+  debrief?: string;
   at: number;
 }
 export interface ProjectRecord {
@@ -55,7 +58,24 @@ export interface ProjectRecord {
   repoUrl: string;
   notes: string;
   startedAt: number;
+  reviews?: StoredProjectReview[];
   at: number;
+}
+export interface StoredProjectReview {
+  data: ProjectReview;
+  at: number;
+  model: string;
+  commit: string;
+  files: number;
+}
+export interface PortfolioProfile {
+  name: string;
+  headline: string;
+  location: string;
+  email: string;
+  github: string;
+  linkedin: string;
+  about: string;
 }
 export interface TestOutRecord {
   passed: boolean;
@@ -68,6 +88,7 @@ export interface Settings {
   weeklyLcGoal: number;
   model: string;
   effort: 'low' | 'medium' | 'high' | 'xhigh' | 'max';
+  profile: PortfolioProfile;
   at: number;
 }
 
@@ -88,6 +109,8 @@ export interface State {
   daily: { date: string; slug: string; at: number } | null;
   projects: Record<string, ProjectRecord>;
   last: { lessonId: string; at: number } | null;
+  coach: { data: CoachPlan; at: number; model: string } | null;
+  aiUsage: Record<string, { requests: number; cost: number; at: number }>; // by YYYY-MM
   settings: Settings;
 }
 
@@ -97,6 +120,7 @@ export const defaultSettings = (): Settings => ({
   weeklyLcGoal: 3,
   model: 'claude-sonnet-5-5',
   effort: 'high',
+  profile: { name: '', headline: 'Aspiring Software Engineer', location: '', email: '', github: '', linkedin: '', about: '' },
   at: 0,
 });
 
@@ -117,6 +141,8 @@ export function freshState(): State {
     daily: null,
     projects: {},
     last: null,
+    coach: null,
+    aiUsage: {},
     settings: defaultSettings(),
   };
 }
@@ -152,7 +178,9 @@ function load(): State {
 
 export function normalize(s: Partial<State>): State {
   const f = freshState();
-  return { ...f, ...s, settings: { ...f.settings, ...(s.settings || {}) } } as State;
+  const settings = { ...f.settings, ...(s.settings || {}) };
+  settings.profile = { ...f.settings.profile, ...(s.settings?.profile || {}) };
+  return { ...f, ...s, settings } as State;
 }
 
 let saveTimer: number | undefined;
@@ -273,6 +301,8 @@ export function merge(a: State, b: State): State {
     daily: newer(a.daily, b.daily),
     projects: mergeRecords(a.projects, b.projects),
     last: newer(a.last, b.last),
+    coach: newer(a.coach, b.coach),
+    aiUsage: mergeRecords(a.aiUsage, b.aiUsage),
     settings: newer(a.settings, b.settings),
   };
 }
@@ -312,6 +342,24 @@ export function setApiKey(k: string) {
   try {
     if (k) localStorage.setItem(KEY_API, k);
     else localStorage.removeItem(KEY_API);
+  } catch {
+    /* ignore */
+  }
+}
+
+const KEY_GH = 'codepath:github-token';
+/** Optional GitHub token (read-only) for reviewing private repos. Device-only, never synced. */
+export function getGithubToken(): string {
+  try {
+    return localStorage.getItem(KEY_GH) || '';
+  } catch {
+    return '';
+  }
+}
+export function setGithubToken(k: string) {
+  try {
+    if (k) localStorage.setItem(KEY_GH, k);
+    else localStorage.removeItem(KEY_GH);
   } catch {
     /* ignore */
   }

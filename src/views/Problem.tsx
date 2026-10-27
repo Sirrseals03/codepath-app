@@ -12,7 +12,7 @@ import { addXp, getState, uid, update, useStore, type LcRecord, type LcStatus } 
 const STARTERS: Record<LcRecord['lang'], string> = {
   python: '# Paste the function signature from LeetCode, then solve it.\n\ndef solve():\n    pass\n',
   javascript: '// Paste the function signature from LeetCode, then solve it.\n\nfunction solve() {\n}\n',
-  java: '// Paste the class from LeetCode, then solve it.\n// Java runs on LeetCode or your PC; save your solution here.\n\nclass Solution {\n}\n',
+  java: '// Paste the class from LeetCode, then solve it.\n// Java runs on LeetCode or your computer; save your solution here.\n\nclass Solution {\n}\n',
 };
 const TEST_HINT: Record<LcRecord['lang'], string> = {
   python: 'print(solve())  # try the examples and your own edge cases',
@@ -128,7 +128,13 @@ export function ProblemPanel({ slug, compact = false }: { slug: string; compact?
         </select>
       </div>
 
-      <CodeEditor value={rec.code} lang={rec.lang} minRows={10} onChange={(v) => patch(slug, (r) => void (r.code = v))} />
+      <CodeEditor
+        value={rec.code}
+        lang={rec.lang}
+        minRows={10}
+        onRun={() => !running && runCode()}
+        onChange={(v) => patch(slug, (r) => void (r.code = v))}
+      />
 
       {rec.lang !== 'java' ? (
         <>
@@ -138,11 +144,12 @@ export function ProblemPanel({ slug, compact = false }: { slug: string; compact?
             lang={rec.lang}
             minRows={3}
             ariaLabel="Test calls"
+            onRun={() => !running && runCode()}
             onChange={(v) => patch(slug, (r) => void (r.tests = v))}
           />
           {!rec.tests && <div className="small muted mono">e.g. {TEST_HINT[rec.lang]}</div>}
           <button type="button" className="btn" onClick={runCode} disabled={running}>
-            {running ? 'Running…' : '▶ Run'}
+            {running ? 'Running…' : '▶ Run'} <span className="kbd-hint">⌘↵</span>
           </button>
           {result && (
             <>
@@ -153,7 +160,7 @@ export function ProblemPanel({ slug, compact = false }: { slug: string; compact?
           )}
         </>
       ) : (
-        <p className="small muted">Java can't run on the phone. Run it with LeetCode's Run/Submit or on your PC, then save your final solution here.</p>
+        <p className="small muted">Java can't run on the phone. Run it with LeetCode's Run/Submit or on your Mac (<code>java Solution.java</code>), then save your final solution here.</p>
       )}
 
       <label className="small muted" htmlFor={`notes-${slug}`}>Notes: approach, Big-O, what tripped you up</label>

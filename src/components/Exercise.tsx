@@ -69,11 +69,12 @@ export function Exercise({ block, onPass, strict = false, title = 'Your turn' }:
     <section className="card exercise">
       <div className="eyebrow">{title} · {block.lang === 'python' ? 'Python' : 'JavaScript'}</div>
       <Markdown text={block.prompt} />
-      <CodeEditor value={code} onChange={save} lang={block.lang} />
+      <CodeEditor value={code} onChange={save} lang={block.lang} onRun={() => !running && check()} />
       <div className="row gap">
         <button className="btn primary" type="button" onClick={check} disabled={running}>
           {running ? 'Running…' : '▶ Run tests'}
         </button>
+        <span className="kbd-hint small muted center-y">⌘↵</span>
         <button className="btn ghost" type="button" onClick={() => save(block.starter)} disabled={running}>
           Reset
         </button>

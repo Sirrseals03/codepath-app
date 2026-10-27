@@ -1,6 +1,6 @@
 # CodePath
 
-Your pocket coding coach. Short lessons on the phone, real projects on the PC, and LeetCode every week, with progress
+Your pocket coding coach. Short lessons on your iPhone, real projects on your MacBook (or any PC), and LeetCode every week, with progress
 that follows you between devices.
 
 - **Learn**: 5–20 minute lessons with predict-the-output questions, checkpoints spread through each lesson, and a
@@ -10,13 +10,13 @@ that follows you between devices.
   **I know this** and pass a harder test (80% of the questions plus a coding challenge with no hints) to count it done.
 - **LeetCode (Top Interview 150)**: daily problem, timed Easy / Medium / Hard sessions, a weekly goal (default 3), and
   per-problem status, code, notes and time spent. Problem statements open on leetcode.com.
-- **Projects**: portfolio projects with milestones and acceptance criteria. You build them on your PC and push them to
+- **Projects**: portfolio projects with milestones and acceptance criteria. You build them on your Mac and push them to
   GitHub. Claude reviews each one against professional standards; passed projects go straight into a downloadable
   portfolio.
 - **Claude AI**: a tutor that guides instead of giving answers away, LeetCode solution reviews, session debriefs, and a
   coach that plans your week from your real progress.
 - **Flashcards**: spaced repetition built from the lessons you finish.
-- **Sync**: sign in to your own Firebase project and your iPhone and PC stay in step. Progress is always saved on the
+- **Sync**: sign in to your own Firebase project and your iPhone and Mac stay in step. Progress is always saved on the
   device first, so offline is fine.
 
 ## Roadmap
@@ -29,7 +29,7 @@ that follows you between devices.
 | 3 | AI code review of projects (pass / needs work) and downloadable portfolio | ✅ |
 | 4 | Phases 2–7: DSA, Java, JavaScript and web, backend, shipping, interview prep | next |
 
-## Run it locally (PC)
+## Run it locally (Mac or PC)
 
 Needs Node 20+ (and Python 3.12+ only for `npm run validate`).
 
@@ -41,7 +41,33 @@ npm run lint
 npm run build      # production build in dist/
 ```
 
-## Put it on your iPhone and PC
+## On your MacBook
+
+Two ways to use it on a Mac:
+
+1. **Install the hosted app (recommended).** After you deploy (below), open the URL in Safari and choose
+   **File → Add to Dock**. Nothing else is needed.
+2. **Run it from source** to work on CodePath itself, or before you've deployed:
+
+   ```bash
+   xcode-select --install                      # Apple's command line tools (includes git)
+   # Install Homebrew: copy the one-line installer from https://brew.sh
+   brew install node git python                # Node runs the app; Python is for `npm run validate`
+   git clone https://github.com/Smoove061/codepath.git
+   cd codepath
+   npm install
+   npm start                                   # builds, then opens http://localhost:4173
+   ```
+
+   `npm run dev` gives live reload while you edit. From the local page you can also use **File → Add to Dock**.
+
+On the Mac, code editors accept **⌘↵** to run, and the phone symbol row is hidden. For the Java phase,
+`brew install --cask temurin` installs a JDK so you can run your solutions locally.
+
+Requirements: Safari 16.4+ (macOS Ventura or later) or a current Chrome/Edge. **Add to Dock** needs macOS Sonoma 14+.
+On older macOS, use Chrome's install button.
+
+## Put it on your iPhone and Mac
 
 The app is a Progressive Web App. Host it once (free) and install it from the browser.
 
@@ -84,7 +110,12 @@ snippet there. It's saved on that device.
 
 - **iPhone**: open the URL in **Safari**, tap **Share → Add to Home Screen**, then open it from the home screen and
   sign in.
-- **PC (Chrome or Edge)**: open the URL and click the install icon in the address bar. Then sign in.
+- **MacBook (Safari)**: open the URL, then in the menu bar choose **File → Add to Dock** (macOS Sonoma 14 or later).
+  CodePath gets its own window and Dock icon and works offline. Sign in once inside the installed app (it keeps its
+  own storage, separate from Safari tabs).
+- **MacBook (Chrome or Edge)**, or any PC: open the URL and click the install icon in the address bar. Then sign in.
+
+The app also shows these steps under **Profile → Install CodePath** on whichever device you're using.
 
 The first time you run Python it downloads the Python runtime (about 14 MB). After that it works offline.
 

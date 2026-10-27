@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { InstallCard } from '../components/InstallCard';
 import { phases } from '../content';
 import { phaseProgress } from '../lib/progress';
 import {
@@ -60,7 +61,7 @@ function Account() {
       <section className="card">
         <h2>Account & sync</h2>
         <p className="muted small">
-          Progress is saved on this device. To sync between your iPhone and PC, connect your Firebase project (one-time, see
+          Progress is saved on this device. To sync between your iPhone and Mac, connect your Firebase project (one-time, see
           the README). Paste the <code>firebaseConfig</code> snippet from the Firebase console:
         </p>
         <textarea
@@ -287,6 +288,7 @@ export function Profile() {
         })}
       </section>
 
+      <InstallCard />
       <Account />
       <AiSettings settings={s.settings} />
 

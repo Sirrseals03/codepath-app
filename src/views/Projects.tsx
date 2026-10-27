@@ -33,7 +33,7 @@ export function Projects() {
     <div className="page">
       <h1>Projects</h1>
       <p className="muted">
-        Portfolio projects you build on your PC and push to GitHub. Each one ends with a code review against professional
+        Portfolio projects you build on your Mac and push to GitHub. Each one ends with a code review against professional
         standards, and passed projects go straight into your portfolio.
       </p>
       <div className="list">
@@ -76,7 +76,7 @@ export function ProjectView() {
   return (
     <div className="page">
       <Link to="/projects" className="back">← Projects</Link>
-      <div className="eyebrow">Phase {phase.num} project · best on PC</div>
+      <div className="eyebrow">Phase {phase.num} project · best on your Mac</div>
       <h1>{project.title}</h1>
       <p className="muted">{project.tagline}</p>
       <div className="row gap small wrap">

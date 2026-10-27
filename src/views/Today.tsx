@@ -4,6 +4,7 @@ import { bySlug, leetcodeUrl } from '../data/leetcode150';
 import { lcStatus, nextLesson, pickDaily, solvedThisWeek, todayKey, weeklyStreak } from '../lib/progress';
 import { dueCards, streak, totalXp, update, useStore, xpToday } from '../lib/store';
 import { CoachCard } from '../components/CoachCard';
+import { InstallCard } from '../components/InstallCard';
 import { Ring } from '../components/Ring';
 
 function greeting() {
@@ -93,6 +94,8 @@ export function Today() {
           {due > 0 && <Link className="btn" to="/review">Review now</Link>}
         </section>
       </div>
+
+      <InstallCard dismissible />
     </div>
   );
 }

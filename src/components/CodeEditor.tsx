@@ -10,10 +10,12 @@ interface Props {
   lang?: string;
   minRows?: number;
   ariaLabel?: string;
+  /** ⌘↵ / Ctrl+Enter runs the code (keyboard users on Mac/PC). */
+  onRun?: () => void;
 }
 
 /** Plain textarea editor tuned for phones: no autocorrect, a symbol bar, Tab and auto-indent. */
-export function CodeEditor({ value, onChange, lang = 'python', minRows = 8, ariaLabel = 'Code editor' }: Props) {
+export function CodeEditor({ value, onChange, lang = 'python', minRows = 8, ariaLabel = 'Code editor', onRun }: Props) {
   const ref = useRef<HTMLTextAreaElement>(null);
 
   function insert(text: string, caretOffset = text.length) {
@@ -30,6 +32,11 @@ export function CodeEditor({ value, onChange, lang = 'python', minRows = 8, aria
 
   function onKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
     const ta = e.currentTarget;
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+      e.preventDefault();
+      onRun?.();
+      return;
+    }
     if (e.key === 'Tab') {
       e.preventDefault();
       insert(INDENT);

@@ -25,6 +25,19 @@ const lesson: Lesson = {
         then step through and watch variables change.
       - **Command palette**: Ctrl+Shift+P (Cmd+Shift+P on macOS) finds any command.
     ` },
+    { kind: 'text', md: md`
+      ## Setting up a Mac
+      macOS is a great developer machine: its terminal (zsh) uses the same commands as the Linux
+      servers your code will run on.
+      1. \`xcode-select --install\` - Apple's command line tools, which include \`git\`.
+      2. Install **Homebrew** (copy the one-line installer from brew.sh). On Apple Silicon it lives in
+         \`/opt/homebrew\`; run the two "Next steps" lines it prints so \`brew\` is on your PATH.
+      3. \`brew install python git\` and \`brew install --cask visual-studio-code\`.
+      4. In VS Code, Cmd+Shift+P, then "Shell Command: Install 'code' command in PATH", so \`code .\`
+         opens the current folder.
+      > Check with \`which python3\`: it should print a Homebrew path, not \`/usr/bin/python3\`.
+      > Use \`python3\` and \`pip3\` (or \`python3 -m pip\`) - plain \`python\` may not exist on a Mac.
+    ` },
     { kind: 'mcq', q: 'Why open the project folder in VS Code instead of double-clicking a single .py file?',
       options: [
         'Single files cannot be edited',

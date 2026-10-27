@@ -38,6 +38,9 @@ const project: ProjectBrief = {
       detail: md`
         - Install Python 3, Git and VS Code (with the Python extension). Verify with
           \`python3 --version\` and \`git --version\` (Windows: \`python --version\`).
+        - **On a Mac:** \`xcode-select --install\`, then Homebrew (from brew.sh), then
+          \`brew install python git\` and \`brew install --cask visual-studio-code\`.
+          See the "Setting up a Mac" section of the *Setting up a Python project* lesson.
         - Configure Git once: \`git config --global user.name "Your Name"\` and
           \`git config --global user.email "you@example.com"\` (use the email on your GitHub account).
         - Create a GitHub account with a professional username.

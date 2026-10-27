@@ -112,7 +112,7 @@ export function PhaseView() {
           </ol>
           {phase.project && (
             <Link to={`/projects/${phase.project.id}`} className="card project-teaser">
-              <div className="eyebrow">Phase project · best on PC</div>
+              <div className="eyebrow">Phase project · best on your Mac</div>
               <h3>{phase.project.title}</h3>
               <p className="muted small">{phase.project.tagline}</p>
             </Link>

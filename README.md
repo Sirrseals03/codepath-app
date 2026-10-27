@@ -1,1 +1,114 @@
-# codepath-app
+# CodePath
+
+Your pocket coding coach. Short lessons on the phone, real projects on the PC, and LeetCode every week, with progress
+that follows you between devices.
+
+- **Learn**: 5–20 minute lessons with predict-the-output questions, checkpoints spread through each lesson, and a
+  coding exercise at the end that real tests check. Python and JavaScript run **on the device** (Python through Pyodide,
+  bundled, works offline).
+- **Skip ahead, the honest way**: jump to any phase, but every phase starts at lesson 1. Already know a lesson? Hit
+  **I know this** and pass a harder test (80% of the questions plus a coding challenge with no hints) to count it done.
+- **LeetCode (Top Interview 150)**: daily problem, timed Easy / Medium / Hard sessions, a weekly goal (default 3), and
+  per-problem status, code, notes and time spent. Problem statements open on leetcode.com.
+- **Projects**: portfolio projects with milestones and acceptance criteria. You build them on your PC and push them to
+  GitHub.
+- **Flashcards**: spaced repetition built from the lessons you finish.
+- **Sync**: sign in to your own Firebase project and your iPhone and PC stay in step. Progress is always saved on the
+  device first, so offline is fine.
+
+## Roadmap
+
+| Step | What | Status |
+|---|---|---|
+| 1 | App, lessons engine, sync, Phase 0 (Developer Setup) + Phase 1 (Python) | ✅ this release |
+| 1b | LeetCode: Top 150 tracker, daily problem, sessions, weekly goal | ✅ this release |
+| 2 | Claude AI: tutor and hints, LeetCode debriefs, adaptive path | next |
+| 3 | AI code review of projects (pass / needs work) and downloadable portfolio | planned |
+| 4 | Phases 2–7: DSA, Java, JavaScript and web, backend, shipping, interview prep | planned |
+
+## Run it locally (PC)
+
+Needs Node 20+ (and Python 3.12+ only for `npm run validate`).
+
+```bash
+npm install
+npm run dev        # http://localhost:5173
+npm run validate   # checks every lesson: runs predict-the-output answers and exercise solutions
+npm run lint
+npm run build      # production build in dist/
+```
+
+## Put it on your iPhone and PC
+
+The app is a Progressive Web App. Host it once (free) and install it from the browser.
+
+### 1. Create your Firebase project (about 10 minutes, one time)
+
+Firebase gives you the login, the cloud copy of your progress, and free hosting.
+
+1. Go to <https://console.firebase.google.com> and click **Create a project** (name it `codepath`). Analytics is
+   optional; you can turn it off.
+2. **Authentication → Get started → Sign-in method → Email/Password → Enable.**
+3. **Firestore Database → Create database →** pick a region near you **→ Start in production mode.**
+4. **Project settings (⚙) → Your apps → Web (`</>`)**. Register an app called `codepath` and copy the
+   `firebaseConfig` snippet.
+5. Lock down the database. In **Firestore → Rules**, paste the contents of [`firestore.rules`](firestore.rules) and
+   **Publish**. Only your signed-in account can then read or write your progress.
+
+### 2. Deploy
+
+```bash
+npm install -g firebase-tools
+firebase login
+firebase use --add            # pick the project you created
+cp .env.example .env.local    # optional: paste the firebaseConfig values here
+npm run build
+firebase deploy               # deploys the site and the Firestore rules
+```
+
+You'll get a URL like `https://codepath-xxxx.web.app`.
+
+If you skip the `.env.local` step, open the app, go to **Profile → Account & sync**, and paste the `firebaseConfig`
+snippet there. It's saved on that device.
+
+### 3. Create your account, then lock sign-ups
+
+1. Open the app, go to **Profile**, and click **Create account** with your email and a password.
+2. In the Firebase console go to **Authentication → Settings → User actions** and untick **Enable create (sign-up)**.
+   Now nobody else can make an account on your app.
+
+### 4. Install
+
+- **iPhone**: open the URL in **Safari**, tap **Share → Add to Home Screen**, then open it from the home screen and
+  sign in.
+- **PC (Chrome or Edge)**: open the URL and click the install icon in the address bar. Then sign in.
+
+The first time you run Python it downloads the Python runtime (about 14 MB). After that it works offline.
+
+## Claude AI (coming in step 2)
+
+You can already save an Anthropic API key in **Profile → Claude AI**. The default model is `claude-sonnet-5-5` at
+`high` effort. The key is stored only on that device and is never synced. Create a key at
+<https://console.anthropic.com> and set a monthly spend limit there. API usage is billed separately from a Claude
+subscription.
+
+## Project layout
+
+```
+src/
+  content/          lessons and projects (one file per lesson), types.ts = the content schema
+  data/             LeetCode Top 150 list
+  lib/              store (local-first state + merge), sync (Firebase), runner (Python/JS), progress rules
+  components/       code editor, questions, exercises, markdown
+  views/            screens: Today, Learn, Lesson, I-know-this test, LeetCode, Projects, Portfolio, Profile
+public/
+  pyodide/          bundled Python runtime (Pyodide 0.26.4, MPL-2.0)
+  workers/          sandboxed code runners
+scripts/
+  validate-content.ts + CONTENT_GUIDE.md   how lessons are written and checked
+```
+
+## Your data
+
+Progress lives in your browser's storage and, if you sign in, in **your own** Firebase project. Nothing else is sent
+anywhere. **Profile → Backup** downloads a file copy at any time.

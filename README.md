@@ -4,7 +4,7 @@ Your pocket coding coach. Short lessons on your iPhone, real projects on your Ma
 that follows you between devices.
 
 - **Learn**: 5–20 minute lessons with predict-the-output questions, checkpoints spread through each lesson, and a
-  coding exercise at the end that real tests check. Python and JavaScript run **on the device** (Python through Pyodide,
+  coding exercise at the end that real tests check. Python runs **on the device** (through Pyodide,
   bundled, works offline).
 - **Skip ahead, the honest way**: jump to any phase, but every phase starts at lesson 1. Already know a lesson? Hit
   **I know this** and pass a harder test (80% of the questions plus a coding challenge with no hints) to count it done.
@@ -27,7 +27,7 @@ that follows you between devices.
 | 1b | LeetCode: Top 150 tracker, daily problem, sessions, weekly goal | ✅ |
 | 2 | Claude AI: tutor and hints, LeetCode reviews and debriefs, adaptive coach | ✅ |
 | 3 | AI code review of projects (pass / needs work) and downloadable portfolio | ✅ |
-| 4 | Phases 2–7: DSA, Java, JavaScript and web, backend, shipping, interview prep | next |
+| 4 | Phases 2–7 (all Python): problem solving I & II, Python deep dive & OOP design, backend & APIs, shipping, interview prep | ✅ |
 
 ## Run it locally (Mac or PC)
 
@@ -61,8 +61,7 @@ Two ways to use it on a Mac:
 
    `npm run dev` gives live reload while you edit. From the local page you can also use **File → Add to Dock**.
 
-On the Mac, code editors accept **⌘↵** to run, and the phone symbol row is hidden. For the Java phase,
-`brew install --cask temurin` installs a JDK so you can run your solutions locally.
+On the Mac, code editors accept **⌘↵** to run, and the phone symbol row is hidden.
 
 Requirements: Safari 16.4+ (macOS Ventura or later) or a current Chrome/Edge. **Add to Dock** needs macOS Sonoma 14+.
 On older macOS, use Chrome's install button.
@@ -135,7 +134,7 @@ effort; you can change both.
 | **Solution review** | LeetCode problem → Review my solution | Verdict, your Big-O against the best known, bugs with the input that breaks them, edge cases, and an interview tip. Saved on the problem. |
 | **Session debrief** | After a timed session | Interview-style feedback across the session's problems and your pacing. |
 | **Coach** | Today → Plan my week | Reads your scores, tests, flashcards and LeetCode history, finds weak spots and plans 7 days. Its LeetCode picks become your daily problems. |
-| **Code review** | Project → Load my repo for review | Reads your GitHub repo (public, or private with a read-only token) and reviews it like a senior engineer: correctness, tests, readability, design, error handling, security, performance and repo hygiene (PEP 8, Google Java Style, ESLint, OWASP basics). Checks every acceptance criterion. **Pass** puts the project in your portfolio; **needs work** gives an ordered fix list. |
+| **Code review** | Project → Load my repo for review | Reads your GitHub repo (public, or private with a read-only token) and reviews it like a senior engineer: correctness, tests, readability, design, error handling, security, performance and repo hygiene (PEP 8, type hints, pytest, OWASP basics). Checks every acceptance criterion. **Pass** puts the project in your portfolio; **needs work** gives an ordered fix list. |
 | **Portfolio** | Portfolio tab | Passed projects, LeetCode stats and skills. Download as a one-file website, or save as PDF. |
 
 Every AI action shows an estimated cost first, and Profile shows this month's spend. Rough costs on Sonnet 5.5: a hint

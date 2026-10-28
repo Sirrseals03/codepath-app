@@ -29,7 +29,7 @@ function chunk(blocks: Block[]): Block[][] {
 
 function RunnableCode({ block }: { block: CodeBlock }) {
   const [out, setOut] = useState<string | null>(null);
-  const runnable = isRunnable(block.lang);
+  const runnable = isRunnable(block.lang) && block.run !== false;
   return (
     <div className="code-example">
       <Code code={block.code} lang={block.lang} />

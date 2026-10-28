@@ -1,7 +1,7 @@
 // Shape of all learning content. Content files live in src/content/phaseN/.
 
 export type RunLang = 'python' | 'javascript';
-export type Lang = RunLang | 'java' | 'bash' | 'sql' | 'text';
+export type Lang = RunLang | 'java' | 'bash' | 'sql' | 'text' | 'toml' | 'yaml' | 'dockerfile' | 'json' | 'html' | 'ini';
 
 /** Markdown paragraph(s): headings (##), lists, `code`, **bold**, > tip, fenced code. */
 export interface TextBlock {
@@ -9,11 +9,12 @@ export interface TextBlock {
   md: string;
 }
 
-/** A code example. Python/JS examples get a Run button. */
+/** A code example. Python/JS examples get a Run button unless `run` is false (e.g. code needing a web framework). */
 export interface CodeBlock {
   kind: 'code';
   lang: Lang;
   code: string;
+  run?: boolean;
 }
 
 /** "What does this print?" — answered by choosing an option, then the learner can run it. */

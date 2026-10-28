@@ -133,3 +133,20 @@ export default lesson;
 Portfolio-ready, built on the learner's PC, pushed to GitHub. Realistic scope for the phase.
 5-7 milestones (each a concrete, checkable step with markdown detail), 6-10 acceptance criteria
 written like a professional spec (including tests, README, clean commits), 3-5 stretch goals.
+
+## Python runs in the browser (Pyodide 3.12) — what works
+Everything a learner can Run (code blocks, predict blocks, exercises, tests) must work in Pyodide:
+- OK: the whole pure-Python standard library you'd expect — collections, heapq, bisect, itertools,
+  functools, dataclasses, typing (incl. Protocol, TypedDict, Generic), enum, abc, contextlib, json, re,
+  datetime, math, statistics, random (seeded), hashlib, hmac, secrets, base64, uuid, string, textwrap,
+  logging (to a StringIO or stdout), unittest.mock, io, pathlib under /tmp, time.perf_counter.
+- NOT OK in runnable code: threading/multiprocessing/subprocess, sockets or real network calls
+  (urllib/requests/http.client), `asyncio.run(...)` (simple `async def` + `await` inside a function the
+  learner never runs is fine to *show*), `input()`, `time.sleep` (use injected clocks/fakes instead),
+  zoneinfo, third-party packages (fastapi, pydantic, requests, pytest, numpy...).
+- To *show* code that needs those (FastAPI apps, pytest files, Dockerfiles, YAML, shell commands), use a
+  code block with `run: false`, e.g. `{ kind: 'code', lang: 'python', run: false, code: md\`...\` }`.
+  Available display languages: python, bash, toml, yaml, dockerfile, json, html, ini, text.
+- Design exercises around **dependency injection**: pass in fake clocks, fake HTTP functions, fake
+  repositories, so the logic is testable in the browser — that is also how professionals test.
+- Keep exercise test suites fast (well under a second total); no huge loops.

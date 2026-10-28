@@ -157,6 +157,8 @@ const lesson: Lesson = {
       when the check could become false between checking and acting (files, network).
     ` },
     { kind: 'code', lang: 'python', code: md`
+      config = {"host": "localhost"}  # no "port" key
+
       # LBYL
       if "port" in config:
           port = int(config["port"])
@@ -168,6 +170,7 @@ const lesson: Lesson = {
           port = int(config["port"])
       except KeyError:
           port = 8080
+      print(port)
     ` },
     { kind: 'mcq', q: 'Your code checks `if path.exists():` and then opens the file. Why do experienced devs often prefer EAFP here?',
       options: [

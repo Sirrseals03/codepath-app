@@ -28,6 +28,7 @@ const err = (where: string, msg: string) => errors.push(`${where}: ${msg}`);
 
 type Job =
   | { type: 'predict'; where: string; block: PredictBlock }
+  | { type: 'runs'; where: string; code: string }
   | { type: 'exercise'; where: string; block: ExerciseBlock; code: string; expect: 'pass' | 'fail-some' };
 
 const pyJobs: Job[] = [];
@@ -62,6 +63,8 @@ function checkBlock(where: string, b: Block) {
     if (!b.md.trim()) err(where, 'empty text');
   } else if (b.kind === 'code') {
     if (!b.code.trim()) err(where, 'empty code');
+    // Examples with a Run button must actually run in browser Python.
+    if (b.lang === 'python' && b.run !== false) pyJobs.push({ type: 'runs', where, code: b.code });
   } else if (b.kind === 'exercise') checkExercise(where, b);
   else checkQuestion(where, b);
 }
@@ -91,6 +94,10 @@ for (const phase of phases) {
 const norm = (s: string) => s.replace(/\r/g, '').split('\n').map((l) => l.trimEnd()).join('\n').trim();
 
 function judge(job: Job, res: { ok: boolean; stdout?: string; error?: string; tests?: boolean[] }) {
+  if (job.type === 'runs') {
+    if (!res.ok) err(job.where, `runnable example raised ${res.error} (fix it, or mark the block run: false)`);
+    return;
+  }
   if (job.type === 'predict') {
     if (!res.ok) return err(job.where, `code raised: ${res.error}`);
     const actual = norm(res.stdout!);
@@ -116,7 +123,11 @@ function judge(job: Job, res: { ok: boolean; stdout?: string; error?: string; te
 // --- Python ---
 if (pyJobs.length) {
   const payload = pyJobs.map((j) =>
-    j.type === 'predict' ? { type: 'predict', code: j.block.code } : { type: 'exercise', code: j.code, tests: j.block.tests.map((t) => t.code) },
+    j.type === 'predict'
+      ? { type: 'predict', code: j.block.code }
+      : j.type === 'runs'
+        ? { type: 'predict', code: j.code }
+        : { type: 'exercise', code: j.code, tests: j.block.tests.map((t) => t.code) },
   );
   const p = spawnSync('python3', ['-I', 'scripts/py_harness.py'], { input: JSON.stringify(payload), encoding: 'utf8', timeout: 120_000 });
   if (p.status !== 0) {

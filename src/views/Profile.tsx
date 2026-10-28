@@ -19,6 +19,7 @@ import {
 } from '../lib/store';
 import {
   clearFirebaseConfig,
+  firebaseConfigSource,
   getFirebaseConfig,
   resetPassword,
   saveFirebaseConfig,
@@ -147,18 +148,20 @@ function Account() {
       <details className="small muted">
         <summary>Firebase connection</summary>
         <p>Project: {getFirebaseConfig()?.projectId}</p>
+        {firebaseConfigSource() === 'device' && (
         <button
           className="btn ghost small"
           type="button"
           onClick={() => {
-            if (confirm('Disconnect this device from Firebase? Local progress stays.')) {
+            if (confirm('Forget the Firebase config pasted on this device and use the built-in one? Local progress stays.')) {
               clearFirebaseConfig();
               location.reload();
             }
           }}
         >
-          Disconnect
+          Use built-in project
         </button>
+        )}
       </details>
     </section>
   );

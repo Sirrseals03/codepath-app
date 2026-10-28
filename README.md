@@ -75,7 +75,8 @@ The app is a Progressive Web App. Host it once (free) and install it from the br
 
 Firebase gives you the login, the cloud copy of your progress, and free hosting.
 
-1. Go to <https://console.firebase.google.com> and click **Create a project** (name it `codepath`). Analytics is
+1. Go to <https://console.firebase.google.com> and click **Create a project** (name it `codepath`). *(Done:
+   `codepath-94615`.)* Analytics is
    optional; you can turn it off.
 2. **Authentication → Get started → Sign-in method → Email/Password → Enable.**
 3. **Firestore Database → Create database →** pick a region near you **→ Start in production mode.**
@@ -86,19 +87,21 @@ Firebase gives you the login, the cloud copy of your progress, and free hosting.
 
 ### 2. Deploy
 
+The Firebase config for this project is built in (`src/firebaseConfig.ts`) and `.firebaserc` points at
+`codepath-94615`, so there's nothing to paste. On your Mac:
+
 ```bash
 npm install -g firebase-tools
 firebase login
-firebase use --add            # pick the project you created
-cp .env.example .env.local    # optional: paste the firebaseConfig values here
-npm run build
-firebase deploy               # deploys the site and the Firestore rules
+npm run build && firebase deploy      # publishes the site and the Firestore rules
 ```
 
-You'll get a URL like `https://codepath-xxxx.web.app`.
+Your app is then live at **https://codepath-94615.web.app**.
 
-If you skip the `.env.local` step, open the app, go to **Profile → Account & sync**, and paste the `firebaseConfig`
-snippet there. It's saved on that device.
+**Automatic publishing (one-time setup):** run `firebase init hosting:github` in the `codepath` folder and enter
+`Smoove061/codepath` as the repository. Answer **No** to both questions about creating workflows; this repo already
+has `.github/workflows/deploy.yml`. If it writes `firebase-hosting-*.yml` files anyway, delete them. From then on,
+every push to `main` deploys automatically.
 
 ### 3. Create your account, then lock sign-ups
 

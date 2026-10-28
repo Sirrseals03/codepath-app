@@ -7,6 +7,7 @@ import { useSyncExternalStore } from 'react';
 import type { FirebaseApp, FirebaseOptions } from 'firebase/app';
 import type { Auth, User } from 'firebase/auth';
 import type { Firestore, Unsubscribe } from 'firebase/firestore';
+import { firebaseConfig as builtInConfig } from '../firebaseConfig';
 import { getState, merge, normalize, onLocalChange, replaceState, stableStringify, type State } from './store';
 
 export type SyncPhase = 'not-configured' | 'signed-out' | 'connecting' | 'synced' | 'saving' | 'offline' | 'error';
@@ -34,10 +35,29 @@ export const useSyncStatus = () =>
     () => status,
   );
 
-/** Firebase web config: from build-time env vars, or pasted into Settings on this device. */
-export function getFirebaseConfig(): FirebaseOptions | null {
+/** Where the Firebase config comes from: a config pasted on this device wins, then env vars, then the built-in one. */
+export function firebaseConfigSource(): 'device' | 'env' | 'built-in' | null {
+  try {
+    if (localStorage.getItem(CONFIG_KEY)) return 'device';
+  } catch {
+    /* storage unavailable */
+  }
   const env = import.meta.env;
-  if (env.VITE_FIREBASE_API_KEY && env.VITE_FIREBASE_PROJECT_ID) {
+  if (env.VITE_FIREBASE_API_KEY && env.VITE_FIREBASE_PROJECT_ID) return 'env';
+  return builtInConfig.apiKey ? 'built-in' : null;
+}
+
+export function getFirebaseConfig(): FirebaseOptions | null {
+  const source = firebaseConfigSource();
+  if (source === 'device') {
+    try {
+      return JSON.parse(localStorage.getItem(CONFIG_KEY)!);
+    } catch {
+      return builtInConfig;
+    }
+  }
+  if (source === 'env') {
+    const env = import.meta.env;
     return {
       apiKey: env.VITE_FIREBASE_API_KEY,
       authDomain: env.VITE_FIREBASE_AUTH_DOMAIN,
@@ -45,12 +65,7 @@ export function getFirebaseConfig(): FirebaseOptions | null {
       appId: env.VITE_FIREBASE_APP_ID,
     };
   }
-  try {
-    const raw = localStorage.getItem(CONFIG_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
+  return source === 'built-in' ? builtInConfig : null;
 }
 
 /** Accepts the snippet from the Firebase console (`const firebaseConfig = {...}`) or plain JSON. */

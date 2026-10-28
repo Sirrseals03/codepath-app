@@ -2,7 +2,8 @@
  * Checks every lesson: structure, and that code answers are actually correct.
  *   - predict blocks: runs the code, the marked option must equal the real output (and no other option may).
  *   - exercises: the solution must pass every test; the starter must fail at least one.
- * Python checks use the local python3; JavaScript checks use node:vm.
+ * Python checks run twice: in the local python3 and in Pyodide (the browser Python the app uses).
+ * JavaScript checks use node:vm.
  */
 import { spawnSync } from 'node:child_process';
 import vm from 'node:vm';
@@ -12,7 +13,8 @@ import type { Block, ExerciseBlock, Lesson, Phase, PredictBlock, QuestionBlock }
 
 // Usage: tsx scripts/validate-content.ts            -> all phases
 //        tsx scripts/validate-content.ts a.ts b.ts  -> only these lesson files (default export = Lesson)
-const files = process.argv.slice(2);
+//        add --no-pyodide to skip the (slower) browser-Python pass
+const files = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 let phases: Phase[];
 if (files.length) {
   const lessons: Lesson[] = [];
@@ -136,6 +138,23 @@ if (pyJobs.length) {
   }
   const results = JSON.parse(p.stdout);
   pyJobs.forEach((j, i) => judge(j, results[i]));
+
+  // Same checks inside Pyodide, the Python the app actually runs in the browser.
+  // Catches anything browser Python lacks (e.g. hashlib.pbkdf2_hmac, sqlite3, threads).
+  if (!process.argv.includes('--no-pyodide')) {
+    const b = spawnSync('node', ['scripts/pyodide_harness.cjs'], {
+      input: JSON.stringify(payload),
+      encoding: 'utf8',
+      timeout: 600_000,
+      maxBuffer: 64 * 1024 * 1024,
+    });
+    if (b.status !== 0) {
+      console.error(b.stderr);
+      process.exit(2);
+    }
+    const browser = JSON.parse(b.stdout);
+    pyJobs.forEach((j, i) => judge({ ...j, where: `${j.where} [browser Python]` } as Job, browser[i]));
+  }
 }
 
 // --- JavaScript ---

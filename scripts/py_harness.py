@@ -1,4 +1,6 @@
-"""Runs Python checks for the content validator. Reads jobs JSON on stdin, writes results JSON."""
+"""Runs Python checks for the content validator. Reads jobs JSON on stdin, writes results JSON.
+
+Also loaded inside Pyodide by pyodide_harness.cjs, which calls run_jobs() directly."""
 import contextlib
 import io
 import json
@@ -12,8 +14,7 @@ def run(code, ns):
     return buf.getvalue()
 
 
-def main():
-    jobs = json.load(sys.stdin)
+def run_jobs(jobs):
     results = []
     for job in jobs:
         if job["type"] == "predict":
@@ -37,7 +38,8 @@ def main():
                 except Exception:  # noqa: BLE001
                     tests.append(False)
             results.append({"ok": True, "tests": tests})
-    json.dump(results, sys.stdout)
+    return results
 
 
-main()
+if __name__ == "__main__":
+    json.dump(run_jobs(json.load(sys.stdin)), sys.stdout)

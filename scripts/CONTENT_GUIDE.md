@@ -140,6 +140,10 @@ Everything a learner can Run (code blocks, predict blocks, exercises, tests) mus
   functools, dataclasses, typing (incl. Protocol, TypedDict, Generic), enum, abc, contextlib, json, re,
   datetime, math, statistics, random (seeded), hashlib, hmac, secrets, base64, uuid, string, textwrap,
   logging (to a StringIO or stdout), unittest.mock, io, pathlib under /tmp, time.perf_counter.
+  hashlib works for hash functions (sha256, md5, blake2...) but **not** `hashlib.pbkdf2_hmac` or
+  `hashlib.scrypt`; `sqlite3` is not available either.
+- The validator runs every check twice: in CPython and in Pyodide itself (tagged "[browser Python]"),
+  so anything browser Python can't do is caught before it ships.
 - NOT OK in runnable code: threading/multiprocessing/subprocess, sockets or real network calls
   (urllib/requests/http.client), `asyncio.run(...)` (simple `async def` + `await` inside a function the
   learner never runs is fine to *show*), `input()`, `time.sleep` (use injected clocks/fakes instead),

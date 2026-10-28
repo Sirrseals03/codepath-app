@@ -8,7 +8,21 @@ import type { FirebaseApp, FirebaseOptions } from 'firebase/app';
 import type { Auth, User } from 'firebase/auth';
 import type { Firestore, Unsubscribe } from 'firebase/firestore';
 import { firebaseConfig as builtInConfig } from '../firebaseConfig';
-import { getState, merge, normalize, onLocalChange, replaceState, stableStringify, type State } from './store';
+import {
+  getSecret,
+  getState,
+  merge,
+  normalize,
+  onLocalChange,
+  onSecretChange,
+  replaceState,
+  secretAt,
+  secretSyncEnabled,
+  setSecret,
+  stableStringify,
+  type SecretName,
+  type State,
+} from './store';
 
 export type SyncPhase = 'not-configured' | 'signed-out' | 'connecting' | 'synced' | 'saving' | 'offline' | 'error';
 export interface SyncStatus {
@@ -112,12 +126,50 @@ async function push(state: State) {
   setStatus({ phase: 'saving' });
   try {
     const { doc, setDoc, serverTimestamp } = fbMods.store;
-    await setDoc(doc(fb.db, 'users', fb.auth.currentUser.uid), { state: json, updatedAt: serverTimestamp() });
+    // merge: keep other fields in the user's doc (the synced secrets live there too).
+    await setDoc(doc(fb.db, 'users', fb.auth.currentUser.uid), { state: json, updatedAt: serverTimestamp() }, { merge: true });
     lastRemote = json;
     setStatus({ phase: 'synced', lastSync: Date.now(), error: undefined });
   } catch (e) {
     setStatus({ phase: navigator.onLine ? 'error' : 'offline', error: (e as Error).message });
   }
+}
+
+// ---------- account secrets: Claude API key + GitHub token ----------
+// Stored in the same user document, which the Firestore rules let only this user read or write.
+// The newest change wins, so setting or removing the key on one device updates the others.
+const SECRET_NAMES: SecretName[] = ['anthropicKey', 'githubToken'];
+type RemoteSecrets = Partial<Record<SecretName, { value: string; at: number }>>;
+
+async function pushSecret(name: SecretName) {
+  if (!fb || !fbMods || !fb.auth.currentUser || !secretSyncEnabled()) return;
+  const { doc, setDoc } = fbMods.store;
+  try {
+    await setDoc(
+      doc(fb.db, 'users', fb.auth.currentUser.uid),
+      { secrets: { [name]: { value: getSecret(name), at: secretAt(name) } } },
+      { merge: true },
+    );
+  } catch (e) {
+    setStatus({ phase: navigator.onLine ? 'error' : 'offline', error: (e as Error).message });
+  }
+}
+
+function reconcileSecrets(remote: RemoteSecrets | undefined) {
+  if (!secretSyncEnabled()) return;
+  for (const name of SECRET_NAMES) {
+    const r = remote?.[name];
+    const localAt = secretAt(name);
+    if (r && r.at > localAt) setSecret(name, r.value, { at: r.at, fromSync: true });
+    else if (localAt > (r?.at ?? 0)) pushSecret(name);
+  }
+}
+
+/** Remove this account's copy of the secrets (they stay on this device). */
+export async function forgetSecretsInAccount() {
+  if (!fb || !fbMods || !fb.auth.currentUser) return;
+  const { doc, setDoc, deleteField } = fbMods.store;
+  await setDoc(doc(fb.db, 'users', fb.auth.currentUser.uid), { secrets: deleteField() }, { merge: true });
 }
 
 function schedulePush() {
@@ -134,7 +186,8 @@ function listen(user: User) {
     doc(fb.db, 'users', user.uid),
     (snap) => {
       const local = getState();
-      if (!snap.exists()) {
+      reconcileSecrets(snap.exists() ? (snap.data().secrets as RemoteSecrets | undefined) : undefined);
+      if (!snap.exists() || typeof snap.data().state !== 'string') {
         push(local); // first device: upload what's here
         return;
       }
@@ -157,6 +210,9 @@ export async function initSync() {
   started = true;
   onLocalChange(() => {
     if (fb?.auth.currentUser) schedulePush();
+  });
+  onSecretChange((name, fromSync) => {
+    if (!fromSync) pushSecret(name);
   });
   addEventListener('online', () => fb?.auth.currentUser && schedulePush());
   const f = await ensureFirebase().catch((e) => {

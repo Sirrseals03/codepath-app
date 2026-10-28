@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { ProjectBrief } from '../content/types';
-import { AiError, estimateCost, formatCost, hasKey, structured } from '../lib/ai';
+import { AiError, estimateCost, formatCost, useHasKey, structured } from '../lib/ai';
 import type { ProjectReview } from '../lib/aiSchemas';
 import { fetchRepo, type RepoSnapshot } from '../lib/github';
 import { PROJECT_REVIEW_SYSTEM } from '../lib/prompts';
@@ -95,6 +95,7 @@ export function ProjectReviewView({ review }: { review: ProjectReview }) {
 
 /** Fetch the repo, show the cost, run the review, store the result. */
 export function ProjectReviewPanel({ project, rec, onPatch }: { project: ProjectBrief; rec: ProjectRecord; onPatch: (fn: (r: ProjectRecord) => void) => void }) {
+  const keyReady = useHasKey();
   const model = useStore((s) => s.settings.model);
   const [snap, setSnap] = useState<RepoSnapshot | null>(null);
   const [progress, setProgress] = useState('');
@@ -164,7 +165,7 @@ export function ProjectReviewPanel({ project, rec, onPatch }: { project: Project
         </>
       )}
 
-      {!hasKey() ? (
+      {!keyReady ? (
         <p className="small muted">
           <Link to="/profile">Add your Claude API key</Link> to get a professional code review of this project.
         </p>

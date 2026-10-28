@@ -5,21 +5,23 @@ import { phaseProgress } from '../lib/progress';
 import {
   dayKey,
   exportBackup,
-  getApiKey,
-  getGithubToken,
   importBackup,
   resetAll,
-  setApiKey,
-  setGithubToken,
+  secretSyncEnabled,
+  setSecret,
+  setSecretSyncEnabled,
   streak,
   totalXp,
   update,
+  useSecret,
   useStore,
+  type SecretName,
   type Settings,
 } from '../lib/store';
 import {
   clearFirebaseConfig,
   firebaseConfigSource,
+  forgetSecretsInAccount,
   getFirebaseConfig,
   resetPassword,
   saveFirebaseConfig,
@@ -167,57 +169,91 @@ function Account() {
   );
 }
 
+/** Saved-secret field: shows a masked value, lets you replace or remove it. */
+function SecretField(props: {
+  name: SecretName;
+  label: string;
+  placeholder: string;
+  primary?: boolean;
+}) {
+  const value = useSecret(props.name);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState('');
+  const masked = value ? `${value.slice(0, 7)}…${value.slice(-4)}` : '';
+
+  if (value && !editing) {
+    return (
+      <div className="row gap center-y wrap">
+        <span className="pill ok">✓ {props.label} saved</span>
+        <code className="small">{masked}</code>
+        <button className="btn ghost small" type="button" onClick={() => setEditing(true)}>Replace</button>
+        <button
+          className="btn ghost small"
+          type="button"
+          onClick={() => {
+            if (confirm(`Remove the ${props.label.toLowerCase()} from this device${secretSyncEnabled() ? ' and your other synced devices' : ''}?`)) {
+              setSecret(props.name, '');
+            }
+          }}
+        >
+          Remove
+        </button>
+      </div>
+    );
+  }
+  return (
+    <form
+      className="row gap wrap"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!draft.trim()) return;
+        setSecret(props.name, draft.trim());
+        setDraft('');
+        setEditing(false);
+      }}
+    >
+      <input
+        className="input mono grow"
+        type="password"
+        placeholder={props.placeholder}
+        value={draft}
+        autoComplete="off"
+        onChange={(e) => setDraft(e.target.value)}
+      />
+      <button className={`btn ${props.primary ? 'primary' : ''}`} type="submit" disabled={!draft.trim()}>
+        Save
+      </button>
+      {editing && (
+        <button className="btn ghost" type="button" onClick={() => setEditing(false)}>
+          Cancel
+        </button>
+      )}
+    </form>
+  );
+}
+
 function AiSettings({ settings }: { settings: Settings }) {
-  const [key, setKey] = useState(getApiKey());
-  const [saved, setSaved] = useState(false);
-  const [gh, setGh] = useState(getGithubToken());
-  const [ghSaved, setGhSaved] = useState(false);
+  const sync = useSyncStatus();
+  const [syncOn, setSyncOn] = useState(secretSyncEnabled());
   const usage = useStore((st) => st.aiUsage[dayKey().slice(0, 7)]);
   const set = (patch: Partial<Settings>) => update((d) => void Object.assign(d.settings, patch, { at: Date.now() }));
+  const signedIn = !!sync.email;
+  const where = !syncOn
+    ? 'Saved on this device only.'
+    : signedIn
+      ? 'Saved to your CodePath account, so every device you sign in on can use it.'
+      : 'Saved on this device. Sign in (above) and it follows you to your other devices.';
+
   return (
     <section className="card">
       <h2>Claude AI</h2>
       <p className="small muted">
-        Powers hints, LeetCode debriefs, the adaptive path and project code reviews. Get a key at console.anthropic.com
-        (billed separately from a Claude subscription — set a monthly spend limit there). The key is stored{' '}
-        <strong>only on this device</strong> and is never synced.
+        Powers hints, LeetCode debriefs, the adaptive coach and project code reviews. Get a key at console.anthropic.com
+        (billed separately from a Claude subscription; set a monthly spend limit there).
       </p>
-      <input
-        className="input mono"
-        type="password"
-        placeholder="sk-ant-..."
-        value={key}
-        autoComplete="off"
-        onChange={(e) => {
-          setKey(e.target.value);
-          setSaved(false);
-        }}
-      />
-      <div className="row gap">
-        <button
-          className="btn primary"
-          type="button"
-          onClick={() => {
-            setApiKey(key.trim());
-            setSaved(true);
-          }}
-        >
-          Save key
-        </button>
-        {key && (
-          <button
-            className="btn ghost"
-            type="button"
-            onClick={() => {
-              setApiKey('');
-              setKey('');
-            }}
-          >
-            Remove
-          </button>
-        )}
-        {saved && <span className="small muted center-y">Saved on this device.</span>}
-      </div>
+      <SecretField name="anthropicKey" label="API key" placeholder="sk-ant-..." primary />
+      <p className="small muted">{where}</p>
+
       <label className="small muted" htmlFor="model">Model</label>
       <select id="model" className="input select" value={settings.model} onChange={(e) => set({ model: e.target.value })}>
         {MODELS.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
@@ -234,23 +270,29 @@ function AiSettings({ settings }: { settings: Settings }) {
       <h3>GitHub (optional)</h3>
       <p className="small muted">
         Code review reads public repos without this. For a private repo, add a fine-grained token with read-only “Contents”
-        access to that repo. Stored only on this device.
+        access to that repo.
       </p>
-      <input
-        className="input mono"
-        type="password"
-        placeholder="github_pat_..."
-        value={gh}
-        autoComplete="off"
-        onChange={(e) => {
-          setGh(e.target.value);
-          setGhSaved(false);
-        }}
-      />
-      <div className="row gap">
-        <button className="btn" type="button" onClick={() => { setGithubToken(gh.trim()); setGhSaved(true); }}>Save token</button>
-        {ghSaved && <span className="small muted center-y">Saved on this device.</span>}
-      </div>
+      <SecretField name="githubToken" label="GitHub token" placeholder="github_pat_..." />
+
+      <label className="check small">
+        <input
+          type="checkbox"
+          checked={syncOn}
+          onChange={async (e) => {
+            const on = e.target.checked;
+            if (!on && signedIn && confirm('Also remove your keys from your CodePath account? (They stay on this device.)')) {
+              await forgetSecretsInAccount();
+            }
+            setSecretSyncEnabled(on);
+            setSyncOn(on);
+          }}
+        />
+        Sync my API key and GitHub token to my account
+      </label>
+      <p className="small muted">
+        Synced keys live in your own Firebase project, in your user record, which only your signed-in account can read.
+        They're never included in backup files.
+      </p>
     </section>
   );
 }

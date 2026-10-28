@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AiError, estimateCost, formatCost, hasKey, structured } from '../lib/ai';
+import { AiError, estimateCost, formatCost, useHasKey, structured } from '../lib/ai';
 import type { LcReview } from '../lib/aiSchemas';
 import { problemContext } from '../lib/lcContext';
 import { LC_REVIEW_SYSTEM } from '../lib/prompts';
@@ -60,6 +60,7 @@ export function LcReviewView({ review }: { review: LcReview }) {
 
 /** "Get AI review" for a LeetCode attempt. The review is saved on the problem (and synced). */
 export function LcAiReview({ slug }: { slug: string }) {
+  const keyReady = useHasKey();
   const rec = useStore((s) => s.lc[slug]);
   const model = useStore((s) => s.settings.model);
   const [busy, setBusy] = useState(false);
@@ -96,7 +97,7 @@ export function LcAiReview({ slug }: { slug: string }) {
         {rec?.review && <span className="small muted">{new Date(rec.review.at).toLocaleDateString()}</span>}
       </div>
       {rec?.review && <LcReviewView review={rec.review.data} />}
-      {!hasKey() ? (
+      {!keyReady ? (
         <p className="small muted">
           <Link to="/profile">Add your Claude API key</Link> to get feedback on correctness, Big-O and edge cases.
         </p>

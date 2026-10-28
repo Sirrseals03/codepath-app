@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AiError, formatCost, hasKey, streamText, type ChatMessage } from '../lib/ai';
+import { AiError, formatCost, useHasKey, streamText, type ChatMessage } from '../lib/ai';
 import { TUTOR_SYSTEM } from '../lib/prompts';
 import { Markdown } from './Markdown';
 
@@ -18,6 +18,7 @@ interface Props {
 
 /** Floating "Ask Claude" button + chat sheet, aware of what's on screen. */
 export function AskClaude({ getContext, actions, title = 'Ask Claude' }: Props) {
+  const keyReady = useHasKey();
   const [open, setOpen] = useState(false);
   const [history, setHistory] = useState<ChatMessage[]>([]);
   const [shown, setShown] = useState<{ role: 'user' | 'assistant'; text: string }[]>([]);
@@ -94,7 +95,7 @@ export function AskClaude({ getContext, actions, title = 'Ask Claude' }: Props) 
               </div>
             </div>
 
-            {!hasKey() ? (
+            {!keyReady ? (
               <div className="sheet-body">
                 <p>Claude can explain concepts, give step-by-step hints and help you debug — without just handing you answers.</p>
                 <p className="muted small">Add your Anthropic API key once on this device to switch it on.</p>

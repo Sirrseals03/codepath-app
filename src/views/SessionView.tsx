@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Markdown } from '../components/Markdown';
 import { bySlug } from '../data/leetcode150';
-import { AiError, hasKey, streamText } from '../lib/ai';
+import { AiError, useHasKey, streamText } from '../lib/ai';
 import { problemContext } from '../lib/lcContext';
 import { lcStatus } from '../lib/progress';
 import { TUTOR_SYSTEM } from '../lib/prompts';
@@ -11,6 +11,7 @@ import { ProblemPanel } from './Problem';
 
 /** Interview-style debrief of a whole timed session, streamed and saved on the session. */
 function Debrief({ session }: { session: Session }) {
+  const keyReady = useHasKey();
   const [text, setText] = useState(session.debrief ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -50,7 +51,7 @@ function Debrief({ session }: { session: Session }) {
       <div className="eyebrow">✦ AI debrief</div>
       {text && <Markdown text={text} />}
       {busy && !text && <p className="muted small thinking">Thinking…</p>}
-      {!hasKey() ? (
+      {!keyReady ? (
         <p className="small muted"><Link to="/profile">Add your Claude API key</Link> for an interview-style debrief of this session.</p>
       ) : (
         !busy && (

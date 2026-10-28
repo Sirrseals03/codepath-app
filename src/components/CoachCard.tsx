@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AiError, estimateCost, formatCost, hasKey, structured } from '../lib/ai';
+import { AiError, estimateCost, formatCost, useHasKey, structured } from '../lib/ai';
 import { itemDone, itemLink, progressSnapshot, sanitizePlan } from '../lib/coach';
 import { COACH_SYSTEM } from '../lib/prompts';
 import { getState, update, useStore } from '../lib/store';
@@ -10,6 +10,7 @@ const KIND_LABEL = { lesson: 'Lesson', 'redo-lesson': 'Redo', flashcards: 'Revie
 
 /** The AI coach: a 7-day plan built from the learner's real progress. */
 export function CoachCard() {
+  const keyReady = useHasKey();
   const s = useStore((st) => st);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -45,7 +46,7 @@ export function CoachCard() {
           Claude looks at your scores, tests, flashcards and LeetCode history, finds your weak spots and plans your next 7
           days, including which problems to tackle.
         </p>
-        {hasKey() ? (
+        {keyReady ? (
           <div className="row gap center-y">
             <button type="button" className="btn primary" disabled={busy} onClick={makePlan}>
               {busy ? 'Planning…' : 'Plan my week'}
@@ -99,7 +100,7 @@ export function CoachCard() {
           {data.strengths.length > 0 && <p className="small"><strong>Going well:</strong> {data.strengths.join(' · ')}</p>}
         </details>
       )}
-      {hasKey() && (
+      {keyReady && (
         <div className="row gap center-y">
           <button type="button" className={`btn ${ageDays >= 7 ? 'primary' : 'ghost'} small`} disabled={busy} onClick={makePlan}>
             {busy ? 'Planning…' : ageDays >= 7 ? 'Plan next week' : 'Re-plan'}

@@ -329,40 +329,80 @@ export function stableStringify(v: unknown): string {
   );
 }
 
-// ---------- device-only secrets (never synced) ----------
-const KEY_API = 'codepath:anthropic-key';
-export function getApiKey(): string {
+// ---------- account secrets (Claude API key, GitHub token) ----------
+// Kept out of the synced progress state (and out of backups). When signed in, sync.ts copies them
+// to the user's own Firestore document, so they're set up once and work on every device.
+export type SecretName = 'anthropicKey' | 'githubToken';
+const SECRET_STORAGE: Record<SecretName, string> = {
+  anthropicKey: 'codepath:anthropic-key',
+  githubToken: 'codepath:github-token',
+};
+type SecretListener = (name: SecretName, fromSync: boolean) => void;
+const secretListeners = new Set<SecretListener>();
+
+export function getSecret(name: SecretName): string {
   try {
-    return localStorage.getItem(KEY_API) || '';
+    return localStorage.getItem(SECRET_STORAGE[name]) || '';
   } catch {
     return '';
-  }
-}
-export function setApiKey(k: string) {
-  try {
-    if (k) localStorage.setItem(KEY_API, k);
-    else localStorage.removeItem(KEY_API);
-  } catch {
-    /* ignore */
   }
 }
 
-const KEY_GH = 'codepath:github-token';
-/** Optional GitHub token (read-only) for reviewing private repos. Device-only, never synced. */
-export function getGithubToken(): string {
+/** When this device last changed the secret (a pre-existing value counts as very old). */
+export function secretAt(name: SecretName): number {
   try {
-    return localStorage.getItem(KEY_GH) || '';
+    const at = Number(localStorage.getItem(SECRET_STORAGE[name] + ':at'));
+    return at || (getSecret(name) ? 1 : 0);
   } catch {
-    return '';
+    return 0;
   }
 }
-export function setGithubToken(k: string) {
+
+export function setSecret(name: SecretName, value: string, opts: { at?: number; fromSync?: boolean } = {}) {
   try {
-    if (k) localStorage.setItem(KEY_GH, k);
-    else localStorage.removeItem(KEY_GH);
+    if (value) localStorage.setItem(SECRET_STORAGE[name], value);
+    else localStorage.removeItem(SECRET_STORAGE[name]);
+    localStorage.setItem(SECRET_STORAGE[name] + ':at', String(opts.at ?? Date.now()));
+  } catch {
+    /* storage unavailable */
+  }
+  secretListeners.forEach((l) => l(name, !!opts.fromSync));
+}
+
+export function onSecretChange(fn: SecretListener) {
+  secretListeners.add(fn);
+  return () => secretListeners.delete(fn);
+}
+
+/** Re-renders when a secret changes (typed here or arriving from another device). */
+export function useSecret(name: SecretName): string {
+  return useSyncExternalStore(
+    (l) => onSecretChange(() => l()),
+    () => getSecret(name),
+  );
+}
+
+export const getApiKey = () => getSecret('anthropicKey');
+export const setApiKey = (k: string) => setSecret('anthropicKey', k);
+export const getGithubToken = () => getSecret('githubToken');
+export const setGithubToken = (k: string) => setSecret('githubToken', k);
+
+const SYNC_SECRETS = 'codepath:sync-secrets';
+/** Whether this device copies its secrets to the signed-in account (on by default). */
+export function secretSyncEnabled(): boolean {
+  try {
+    return localStorage.getItem(SYNC_SECRETS) !== '0';
+  } catch {
+    return true;
+  }
+}
+export function setSecretSyncEnabled(on: boolean) {
+  try {
+    localStorage.setItem(SYNC_SECRETS, on ? '1' : '0');
   } catch {
     /* ignore */
   }
+  secretListeners.forEach((l) => l('anthropicKey', false));
 }
 
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);

@@ -1,8 +1,8 @@
 // Claude API access, straight from the browser with the learner's own key.
-// The key lives only in this device's storage (see store.getApiKey) and is sent only to api.anthropic.com.
+// The key is stored on the device (and, when signed in, in the user's own Firestore doc) and is only sent to api.anthropic.com.
 // The SDK itself lives in aiClient.ts and is loaded on first use, keeping the app quick to open.
 import type { CoachPlan, LcReview, ProjectReview } from './aiSchemas';
-import { dayKey, getApiKey, getState, update } from './store';
+import { dayKey, getApiKey, getState, update, useSecret } from './store';
 
 export class AiError extends Error {}
 
@@ -22,6 +22,8 @@ export function estimateCost(inputChars: number, outputTokens: number, model = g
 export const formatCost = (usd: number) => (usd < 0.01 ? '<$0.01' : `$${usd.toFixed(2)}`);
 
 export const hasKey = () => !!getApiKey();
+/** Reactive version for components: updates when the key syncs in from another device. */
+export const useHasKey = () => !!useSecret('anthropicKey');
 
 export type ChatMessage = { role: 'user' | 'assistant'; content: string };
 

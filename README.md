@@ -1,5 +1,7 @@
 # CodePath
 
+**Try it: [codepath-94615.web.app](https://codepath-94615.web.app)** (no account needed)
+
 Your pocket coding coach. Short lessons on your iPhone, real projects on your MacBook (or any PC), and LeetCode every week, with progress
 that follows you between devices.
 
@@ -53,8 +55,8 @@ Two ways to use it on a Mac:
    xcode-select --install                      # Apple's command line tools (includes git)
    # Install Homebrew: copy the one-line installer from https://brew.sh
    brew install node git python                # Node runs the app; Python is for `npm run validate`
-   git clone https://github.com/Smoove061/codepath.git
-   cd codepath
+   git clone https://github.com/Sirrseals03/codepath-app.git
+   cd codepath-app
    npm install
    npm start                                   # builds, then opens http://localhost:4173
    ```
@@ -97,8 +99,8 @@ npm run build && firebase deploy      # publishes the site and the Firestore rul
 
 Your app is then live at **https://codepath-94615.web.app**.
 
-**Automatic publishing (one-time setup):** run `firebase init hosting:github` in the `codepath` folder and enter
-`Smoove061/codepath` as the repository. Answer **No** to both questions about creating workflows; this repo already
+**Automatic publishing (one-time setup):** run `firebase init hosting:github` in the `codepath-app` folder and enter
+`Sirrseals03/codepath-app` as the repository. Answer **No** to both questions about creating workflows; this repo already
 has `.github/workflows/deploy.yml`. If it writes `firebase-hosting-*.yml` files anyway, delete them. From then on,
 every push to `main` deploys automatically.
 
@@ -124,8 +126,10 @@ The first time you run Python it downloads the Python runtime (about 14 MB). Aft
 ## Claude AI
 
 Add an Anthropic API key in **Profile → Claude AI** (create one at <https://console.anthropic.com> and set a monthly
-spend limit there; API usage is billed separately from a Claude subscription). The key is stored **only on that
-device**, is never synced, and is sent only to `api.anthropic.com`. The default model is `claude-sonnet-5-5` at `high`
+spend limit there; API usage is billed separately from a Claude subscription). The key is stored on
+that device. If you sign in, it is also saved to **your own** Firestore document, which only your account can read, so it
+works on your other devices; a switch in Profile keeps it on the device instead. It is left out of backups, and requests
+that use it go only to `api.anthropic.com`. The default model is `claude-sonnet-5-5` at `high`
 effort; you can change both.
 
 | Feature | Where | What it does |
@@ -162,7 +166,8 @@ scripts/
 
 ## Your data
 
-Progress lives in your browser's storage and, if you sign in, in **your own** Firebase project. When you use an AI
+Progress lives in your browser's storage and, if you sign in, in **your own** Firebase project, along with your keys
+unless you switch that off. When you use an AI
 feature, the relevant content (your code, the lesson or problem, or your progress summary for the coach) goes to the
 Anthropic API with your key. Code review reads your repository from GitHub. Nothing else is sent anywhere.
 **Profile → Backup** downloads a file copy at any time.
